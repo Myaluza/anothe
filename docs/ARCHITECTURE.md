@@ -17,6 +17,7 @@ Anothe is a **static website**: a set of files built once and served from Vercel
 | `src/context/`, `src/reducers/` | The cart: what's in it, and the add/change/remove rules |
 | `src/utils/` | Small pure functions with unit tests next to them: prices, totals, delivery fee, order message, validation, order reference |
 | `src/hooks/` | Page title, scroll position, "Added ✓" feedback |
+| `build/` | Runs during the build: a page per product, link preview pictures, sitemap |
 | `public/` | Files served as they are: product images, favicon |
 | `e2e/` | Browser tests (Playwright + axe) |
 | `.github/workflows/` | CI on every pull request, and a production smoke check every 6 hours |
@@ -45,6 +46,8 @@ products.ts ──► shop / product page ──► cart (reducer) ──► sav
 - **One delivery fee** (`DELIVERY_FEE_CENTS`). Collection is free.
 - **Pages load on demand.** The shop page comes with the first download, and other pages download when first opened. Third-party code sits in a separate `vendor` file that rarely changes, so returning visitors keep it cached across deploys.
 - **Built files are cached for a year** (`/assets/*`, with content-hashed names). `index.html` is always re-checked, so a deploy reaches everyone straight away. Every other address is sent to the app, except `/assets/` and `/images/`: a file missing from those gives a real 404 instead of the shop page, so the smoke check notices.
+- **Each product has its own HTML file.** WhatsApp, Facebook and search engines read a page without running the app, so the build (`build/staticPages.ts`) writes one file each for the shop, About and every product. They differ only in the `<head>`: title, price, description, preview picture and product details for Google. The build also writes a 1200×630 JPEG per product (WhatsApp doesn't show SVGs), `sitemap.xml` and `robots.txt`.
+- **The site's address** in those files is the production domain, which Vercel provides during the build. After adding a custom domain, redeploy to pick it up, and update `SITE` in `smoke.yml`.
 - **Fonts are self-hosted.** No requests go to Google: faster first paint, visitors' IP addresses aren't shared, and a strict security policy is possible.
 
 ## Security
@@ -72,14 +75,14 @@ The privacy notice is at `/about#privacy`, and its text is in `src/data/about.ts
 - **Error page:** if a page breaks, visitors see "Something went wrong" with Reload, WhatsApp and back-to-shop options. The header, footer and cart keep working.
 - **Deploys mid-visit:** if a page's file is gone after a new deploy, the site reloads once to pick up the new version. A flag prevents loops, and there's no reload while offline.
 - **Speed Insights** reports real visitors' loading speed (Core Web Vitals) in the Vercel dashboard. **Web Analytics** reports visits.
-- **Smoke check** (`.github/workflows/smoke.yml`) loads the live site every 6 hours. It checks pages, security headers and that every script downloads. GitHub emails the owner if it fails, and it can also be run by hand from the Actions tab.
+- **Smoke check** (`.github/workflows/smoke.yml`) loads the live site every 6 hours. It checks every page in the sitemap, its link preview picture, the security headers and that every script downloads. GitHub emails the owner if it fails, and it can also be run by hand from the Actions tab.
 
 ## Testing
 
 | Command | What it covers |
 |---|---|
-| `npx vitest run` | Unit tests for the cart rules, prices, delivery fee, validation, order message, reload-once |
-| `npm run test:e2e` | Browser tests at desktop and phone size against the production build. They cover shopping, cart, both checkout types with the WhatsApp message checked, errors, 404, offline, and an **axe WCAG 2.2 AA scan of every page** |
+| `npx vitest run` | Unit tests for the cart rules, prices, delivery fee, validation, order message, reload-once, link preview tags |
+| `npm run test:e2e` | Browser tests at desktop and phone size against the production build. They cover shopping, cart, both checkout types with the WhatsApp message checked, errors, 404, offline, link previews, and an **axe WCAG 2.2 AA scan of every page** |
 | `npm run lint` | ESLint |
 | `npm run build` | Type check and production build |
 
