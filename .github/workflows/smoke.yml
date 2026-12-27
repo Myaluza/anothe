@@ -20,11 +20,19 @@ jobs:
       - name: Pages respond with the app and security headers
         run: |
           set -euo pipefail
-          for path in / /product/cream /about /checkout; do
+          # The sitemap lists every page, so new products are checked without editing this file.
+          curl -sS --fail --retry 3 --retry-all-errors --max-time 20 "$SITE/sitemap.xml" -o sitemap.xml
+          paths=$(grep -oE '<loc>[^<]+' sitemap.xml | sed -E 's#<loc>https?://[^/]+##')
+          grep -q '^/product/' <<<"$paths" || { echo "::error::No products in $SITE/sitemap.xml"; exit 1; }
+          for path in $paths /checkout; do
             url="$SITE$path"
             headers=$(curl -sS --fail --retry 3 --retry-all-errors --max-time 20 -D - -o page.html "$url")
             grep -qi '^content-security-policy:' <<<"$headers" || { echo "::error::$url has no Content-Security-Policy header"; exit 1; }
-            grep -q '<title>Anothe</title>' page.html || { echo "::error::$url did not return the shop page"; exit 1; }
+            grep -q 'Anothe</title>' page.html || { echo "::error::$url did not return the shop page"; exit 1; }
+            # The picture shown when the link is shared must really be a picture.
+            image=$(grep -oE 'property="og:image" content="[^"]+' page.html | sed -E 's#.*content="https?://[^/]+##')
+            type=$(curl -sS --fail --retry 3 --retry-all-errors --max-time 20 -o /dev/null -w '%{content_type}' "$SITE$image")
+            [ "$type" = image/jpeg ] || { echo "::error::$url preview image '$image' came back as '$type'"; exit 1; }
             echo "ok  $url"
           done
 

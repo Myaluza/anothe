@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { staticPages } from './build/staticPages.ts'
 
 // The security headers (CSP etc.) live in vercel.json. `npm run preview` serves the same ones,
 // so a CSP violation shows up locally and in the E2E tests, not only after deploying.
@@ -16,7 +17,7 @@ const siteWideHeaders = Object.fromEntries(
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), staticPages()],
   preview: {
     headers: siteWideHeaders,
   },
