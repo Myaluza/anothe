@@ -66,6 +66,25 @@ test('quantity picker on a product card adds that many', async ({ page }) => {
     await expect(page.getByRole('banner').getByText('Cart (3)').first()).toBeAttached()
 })
 
+test('the quantity goes back to 1 after adding, so a second tap adds one more', async ({ page }) => {
+    const product = products.find(p => p.variants[0].inStock)!
+    // The shop's product card and the product page each have their own picker.
+    for (const [path, inCart] of [['/', 4], [`/product/${product.slug}`, 8]] as const) {
+        await page.goto(path)
+        const picker = path === '/' ? productCard(page, product.name) : page.locator('main')
+        const increase = picker.getByRole('button', { name: `Increase quantity of ${product.name}` })
+        await increase.click()
+        await increase.click()
+        await picker.getByRole('button', { name: 'Add to cart' }).click()
+        // Screen readers still hear how many were added, not the reset number.
+        await expect(picker.getByText(`3 × ${product.name}`)).toBeAttached()
+        await expect(picker.getByRole('button', { name: `Decrease quantity of ${product.name}` })).toBeDisabled()
+
+        await picker.getByRole('button', { name: 'Add to cart' }).click()
+        await expect(page.getByRole('banner').getByText(`Cart (${inCart})`).first()).toBeAttached()
+    }
+})
+
 test('unknown pages and products show "Page not found"', async ({ page }) => {
     for (const path of ['/no-such-page', '/product/no-such-product']) {
         await page.goto(path)

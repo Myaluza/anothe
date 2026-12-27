@@ -28,12 +28,15 @@ function ProductDetailContent({ product }: { product: Product }) {
     const [justAdded, showAdded] = useAddedFeedback()
     const [variantId, setVariantId] = useState(() => defaultVariant(product).id)
     const [quantity, setQuantity] = useState(1)
+    const [addedMessage, setAddedMessage] = useState('')
     const variant = findVariant(product, variantId) ?? defaultVariant(product)
 
     useDocumentTitle(product.name)
 
     function handleAdd() {
         dispatch({ type: 'ADD', product, variant, quantity })
+        setAddedMessage(`${quantity} × ${product.name} (${variant.label}) added to cart`)
+        setQuantity(1) // so tapping again adds one more, not the same number again
         showAdded()
     }
 
@@ -73,7 +76,7 @@ function ProductDetailContent({ product }: { product: Product }) {
                         {justAdded ? 'Added ✓' : 'Add to cart'}
                     </button>
                     <p className="sr-only" aria-live="polite">
-                        {justAdded ? `${quantity} × ${product.name} (${variant.label}) added to cart` : ''}
+                        {justAdded ? addedMessage : ''}
                     </p>
                 </div>
             </div>
